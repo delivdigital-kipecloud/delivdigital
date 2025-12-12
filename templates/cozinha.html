@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KDS Cozinha</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * { box-sizing: border-box; }
+        body { background-color: #1a1a1a; color: #ecf0f1; font-family: 'Inter', sans-serif; margin: 0; padding: 15px; overflow-x: hidden; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 15px; }
+        .header h1 { margin: 0; font-size: 1.4rem; color: #f36f21; display: flex; align-items: center; gap: 10px; }
+        
+        .controles { display: flex; gap: 10px; }
+        
+        .btn-top {
+            background: #333; color: white; border: 1px solid #555;
+            padding: 10px 15px; border-radius: 5px; cursor: pointer;
+            font-weight: bold; display: flex; align-items: center; gap: 5px;
+        }
+        .btn-top:hover { background: #444; }
+        .som-ativo { background: #27ae60 !important; border-color: #27ae60 !important; }
+
+        .kds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; width: 100%; }
+
+        .ticket {
+            background-color: #fff; color: #000; border-radius: 8px; overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: flex; flex-direction: column;
+            animation: slideIn 0.3s ease-out; border: 1px solid #444;
+        }
+        @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .ticket-header { padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-family: 'Roboto Mono', monospace; border-bottom: 2px dashed #ccc; }
+        .bg-novo { background-color: #f1c40f; color: black; }
+        .bg-atrasado { background-color: #e74c3c; color: white; }
+        .ticket-id { font-size: 1.2rem; font-weight: 900; }
+
+        .ticket-body { padding: 12px; flex: 1; font-family: 'Roboto Mono', monospace; }
+        .cliente-info { font-size: 0.85rem; color: #555; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #eee; text-transform: uppercase; font-weight: bold; }
+
+        .item-lista { list-style: none; padding: 0; margin: 0; font-size: 1.1rem; font-weight: bold; }
+        .item-lista li { margin-bottom: 8px; display: flex; align-items: flex-start; line-height: 1.2; }
+        .check-box { min-width: 20px; height: 20px; border: 2px solid #333; margin-right: 8px; display: inline-block; cursor: pointer; }
+        .riscado { text-decoration: line-through; color: #bbb; }
+        .riscado .check-box { background: #333; }
+
+        .ticket-footer { padding: 10px; background: #f2f2f2; display: flex; gap: 8px; border-top: 1px solid #ddd; }
+        
+        .btn-pronto { 
+            background: #27ae60; color: white; text-decoration: none; text-align: center; 
+            border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; flex: 1; font-size: 1rem; 
+        }
+        .btn-print { 
+            background: #34495e; color: white; flex: 0 0 50px; display: flex; align-items: center; justify-content: center; 
+            border-radius: 6px; font-size: 1.2rem; cursor: pointer;
+        }
+
+        .sem-pedidos { grid-column: 1 / -1; text-align: center; color: #555; margin-top: 50px; }
+        
+        #iframeImpressao { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1><i class="fas fa-fire"></i> KDS Cozinha</h1>
+        <div class="controles">
+            <button id="btnSom" onclick="ativarSom()" class="btn-top"><i class="fas fa-volume-mute"></i> Ativar Som</button>
+            <button onclick="alternarTelaCheia()" class="btn-top"><i class="fas fa-expand"></i></button>
+            <label style="color:white; display:flex; align-items:center; gap:5px; font-size:0.8rem; margin-left:10px;">
+                <input type="checkbox" id="autoPrint" checked> Impressão Auto
+            </label>
+        </div>
+    </div>
+
+    <audio id="campainha" preload="auto">
+        <source src="data:audio/mp3;base64,//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" type="audio/mpeg">
+    </audio>
+    <audio id="campainha_real" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" preload="auto"></audio>
+
+    <iframe id="iframeImpressao"></iframe>
+
+    <div class="kds-grid">
+        {% set count = namespace(value=0) %}
+        {% for pedido in pedidos %}
+            {% if pedido.status == 'Pendente' or pedido.status == 'Em Preparo' %}
+                {% set count.value = count.value + 1 %}
+                <div class="ticket">
+                    <div class="ticket-header {{ 'bg-atrasado' if pedido.status == 'Pendente' else 'bg-novo' }}">
+                        <div class="ticket-id">#{{ pedido.id }}</div>
+                        <div>{{ pedido.data_hora[-5:] }}</div>
+                    </div>
+                    <div class="ticket-body">
+                        <div class="cliente-info">
+                            {% if pedido.mesa > 0 %}MESA {{ pedido.mesa }}{% else %}DELIVERY{% endif %}
+                        </div>
+                        <ul class="item-lista">
+                            {% for item in pedido.itens.split(',') %}
+                                <li onclick="this.classList.toggle('riscado')"><span class="check-box"></span> {{ item.strip() }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div class="ticket-footer">
+                        <div class="btn-print" onclick="imprimirCupom({{ pedido.id }})"><i class="fas fa-print"></i></div>
+                        <a href="/atualizar_status/{{ pedido.id }}/Saiu para Entrega" class="btn-pronto">PRONTO <i class="fas fa-check"></i></a>
+                    </div>
+                </div>
+            {% endif %}
+        {% endfor %}
+        {% if count.value == 0 %}
+        <div class="sem-pedidos"><i class="fas fa-check-circle fa-4x" style="color:#333;"></i><h3>Sem pedidos</h3></div>
+        {% endif %}
+    </div>
+
+    <script>
+        var socket = io();
+        var lojaIdAtual = {{ session.get('loja_id', 0) }};
+
+        function ativarSom() {
+            var audio = document.getElementById("campainha_real");
+            audio.play().then(() => {
+                var btn = document.getElementById('btnSom');
+                btn.innerHTML = '<i class="fas fa-volume-up"></i> Som Ativo';
+                btn.classList.add('som-ativo');
+                sessionStorage.setItem('som_ativo', 'true');
+            }).catch(e => alert("Clique no botão para permitir o som!"));
+        }
+
+        if (sessionStorage.getItem('som_ativo') === 'true') {
+            document.getElementById('btnSom').classList.add('som-ativo');
+            document.getElementById('btnSom').innerHTML = '<i class="fas fa-volume-up"></i> Som Ativo';
+        }
+
+        socket.on('novo_pedido', function(data) {
+            if (data.loja_id == lojaIdAtual) {
+                // Tenta tocar o som
+                var audio = document.getElementById("campainha_real");
+                audio.currentTime = 0;
+                var promise = audio.play();
+                
+                if (promise !== undefined) {
+                    promise.catch(error => {
+                        console.log("Autoplay bloqueado. O usuário precisa interagir primeiro.");
+                    });
+                }
+
+                setTimeout(function(){ location.reload(); }, 1000);
+                if (document.getElementById('autoPrint').checked) { imprimirCupom(data.id); }
+            }
+        });
+
+        function imprimirCupom(id) {
+            var iframe = document.getElementById('iframeImpressao');
+            iframe.src = '/imprimir/' + id;
+            iframe.onload = function() { iframe.contentWindow.focus(); iframe.contentWindow.print(); };
+        }
+        function alternarTelaCheia() {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+            else if (document.exitFullscreen) document.exitFullscreen();
+        }
+    </script>
+</body>
+</html>

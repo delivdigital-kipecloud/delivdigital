@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Cupom #{{ pedido.id }}</title>
+    <style>
+        /* CONFIGURAÇÃO DE IMPRESSÃO TÉRMICA */
+        @media print {
+            @page { margin: 0; size: auto; }
+            body { margin: 0; padding: 5px; }
+            .no-print { display: none; }
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace; /* Fonte monoespaçada alinha melhor */
+            width: 80mm; /* Largura padrão de impressora térmica (ou 58mm) */
+            font-size: 14px;
+            color: #000;
+            background: #fff;
+        }
+
+        .header, .footer { text-align: center; margin-bottom: 10px; border-bottom: 1px dashed #000; padding-bottom: 5px; }
+        .titulo { font-size: 1.2rem; font-weight: bold; }
+        .info { font-size: 0.9rem; }
+        
+        .item { display: flex; justify-content: space-between; margin-bottom: 5px; }
+        .item-nome { font-weight: bold; }
+        
+        .total { font-size: 1.2rem; font-weight: bold; text-align: right; margin-top: 10px; border-top: 2px solid #000; padding-top: 5px; }
+        
+        .obs { margin-top: 10px; background: #eee; padding: 5px; font-weight: bold; -webkit-print-color-adjust: exact; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="titulo">DELIV DIGITAL</div>
+        <div class="info">Pedido #{{ pedido.id }}</div>
+        <div class="info">{{ pedido.data_hora }}</div>
+    </div>
+
+    <div style="margin-bottom: 15px; border-bottom: 1px dashed #000; padding-bottom: 5px;">
+        {% if pedido.mesa > 0 %}
+            <div style="font-size: 1.5rem; font-weight: bold; text-align: center;">MESA {{ pedido.mesa }}</div>
+        {% else %}
+            <div><strong>DELIVERY</strong></div>
+            <div>{{ pedido.endereco.split('|')[0] }}</div> {% endif %}
+    </div>
+
+    <div class="itens">
+        {% for item_texto in pedido.itens.split(',') %}
+        <div class="item">
+            <span class="item-nome">▢ {{ item_texto.strip() }}</span>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="total">
+        TOTAL: R$ {{ "%.2f"|format(pedido.total) }}
+    </div>
+    
+    <div class="footer" style="margin-top: 20px; border: none;">
+        Pagamento: {{ pedido.forma_pagamento }}<br>
+        *** Fim do Cupom ***
+    </div>
+
+    <script>
+        // Se este cupom foi aberto num iframe invisível, ele não faz nada
+        // Se foi aberto manualmente, pode imprimir
+    </script>
+
+</body>
+</html>

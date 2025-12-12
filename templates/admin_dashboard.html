@@ -1,0 +1,45 @@
+{% extends "base_admin.html" %}
+
+{% block content %}
+    <div class="header-top">
+        <h1>Visão Geral</h1>
+        <button style="background: #27ae60; color: white; border: none; padding: 10px 20px; border-radius: 8px;">
+            <i class="fas fa-file-excel"></i> Exportar Relatório
+        </button>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="card" style="border-left: 5px solid #3498db;">
+            <h3 style="margin:0; color:#777;">Faturamento Hoje</h3>
+            <p style="font-size: 2em; font-weight: bold; margin: 10px 0;">R$ {{ "%.2f"|format(vendas) }}</p>
+        </div>
+        <div class="card" style="border-left: 5px solid #e67e22;">
+            <h3 style="margin:0; color:#777;">Pedidos Pendentes</h3>
+            <p style="font-size: 2em; font-weight: bold; margin: 10px 0;">{{ pendentes }}</p>
+        </div>
+        <div class="card" style="border-left: 5px solid #2ecc71;">
+            <h3 style="margin:0; color:#777;">Mesas Ocupadas</h3>
+            <p style="font-size: 2em; font-weight: bold; margin: 10px 0;">{{ mesas }}</p>
+        </div>
+    </div>
+
+    <h2 style="margin-top: 40px;">Últimos Pedidos</h2>
+    <div class="card" style="margin-top: 10px;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <tr style="text-align: left; border-bottom: 1px solid #eee;">
+                <th style="padding:10px;">ID</th>
+                <th>Cliente/Mesa</th>
+                <th>Total</th>
+                <th>Status</th>
+            </tr>
+            {% for p in ultimos_pedidos %}
+            <tr style="border-bottom: 1px solid #f9f9f9;">
+                <td style="padding:10px;">#{{ p.id }}</td>
+                <td>{{ p.endereco }}</td>
+                <td>R$ {{ p.total }}</td>
+                <td><span class="badge" style="background:#eee; color:#333; padding:2px 8px; border-radius:5px;">{{ p.status }}</span></td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends "base_admin.html" %}
+
+{% block content %}
+
+<style>
+    .dashboard-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px;
+    }
+    .dash-card {
+        background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        border: 1px solid #eee; display: flex; align-items: center; gap: 15px; text-decoration: none; color: #333;
+        transition: 0.2s; position: relative; overflow: hidden;
+    }
+    .dash-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+    
+    .border-kpi { border-left: 4px solid #f1c40f; }
+    .border-link { border-left: 4px solid #2ecc71; }
+    .border-equipe { border-left: 4px solid #9b59b6; }
+    .border-visual { border-left: 4px solid #3498db; }
+    .border-cozinha { border-left: 4px solid #f36f21; }
+
+    .icon-box { width: 45px; height: 45px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; background: #f9f9f9; color: #555; }
+    .card-info h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+    .card-info p { margin: 2px 0 0; font-size: 0.8rem; color: #777; }
+</style>
+
+<div class="dashboard-grid">
+    <div class="dash-card border-kpi">
+        <div class="icon-box"><i class="fas fa-star" style="color:#f1c40f"></i></div>
+        <div class="card-info"><h3>{{ media_nota }} ★</h3><p>Reputação</p></div>
+    </div>
+
+    <a href="/{{ loja.url_slug }}" target="_blank" class="dash-card border-link">
+        <div class="icon-box"><i class="fas fa-external-link-alt" style="color:#2ecc71"></i></div>
+        <div class="card-info"><h3>Ver Loja</h3><p>/{{ loja.url_slug }}</p></div>
+    </a>
+
+    <a href="/equipe" class="dash-card border-equipe">
+        <div class="icon-box"><i class="fas fa-users" style="color:#9b59b6"></i></div>
+        <div class="card-info"><h3>Equipe</h3><p>Gerenciar</p></div>
+    </a>
+
+    <a href="/configuracoes" class="dash-card border-visual">
+        <div class="icon-box"><i class="fas fa-paint-brush" style="color:#3498db"></i></div>
+        <div class="card-info"><h3>Visual</h3><p>Configurar</p></div>
+    </a>
+
+    <a href="/cozinha" target="_blank" class="dash-card border-cozinha">
+        <div class="icon-box"><i class="fas fa-fire" style="color:#f36f21"></i></div>
+        <div class="card-info"><h3>Cozinha</h3><p>Tela KDS</p></div>
+    </a>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 30px;">
+
+    <div class="card">
+        <div class="card-title"><i class="fas fa-hamburger" style="color: #e67e22;"></i> Cardápio</div>
+        
+        <form action="/novo_produto" method="POST" enctype="multipart/form-data" style="padding-bottom: 20px; border-bottom: 1px dashed #eee; margin-bottom: 20px;">
+            <input type="text" name="nome" placeholder="Nome do Prato" required>
+            
+            <div style="display: flex; gap: 10px;">
+                <select name="categoria" style="flex: 1; margin-bottom: 15px;">
+                    <option>Lanches</option><option>Pizzas</option><option>Bebidas</option><option>Combos</option>
+                </select>
+                <input type="number" step="0.01" name="preco" placeholder="Venda R$" style="width: 100px;" required>
+            </div>
+            
+            <input type="number" step="0.01" name="custo" placeholder="Custo R$" required>
+            <textarea name="descricao" rows="2" placeholder="Ingredientes..."></textarea>
+            
+            <label style="display: block; border: 1px dashed #ccc; padding: 10px; border-radius: 5px; cursor: pointer; margin-bottom: 15px; color:#777; font-size:0.9rem;">
+                <i class="fas fa-camera"></i> Clique para adicionar foto
+                <input type="file" name="imagem_arquivo" style="display:none;">
+            </label>
+
+            <div style="background: #f9f9f9; padding: 10px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #eee;">
+                <label style="font-size: 0.8rem; font-weight: bold; color: #555;">Variações (Opcional)</label>
+                <div id="containerVariacoes"></div>
+                <button type="button" onclick="addVariacao()" style="background: white; border: 1px solid #ddd; padding: 5px 10px; border-radius: 5px; font-size: 0.8rem; cursor: pointer; margin-top: 5px; width: 100%;">
+                    <i class="fas fa-plus"></i> Adicionar Opção
+                </button>
+            </div>
+
+            <button type="submit" class="btn-action bg-dark" style="width: 100%;">Salvar Produto</button>
+        </form>
+
+        <div style="max-height: 350px; overflow-y: auto;">
+            {% for item in produtos %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f9f9f9;">
+                <div>
+                    <strong>{{ item.nome }}</strong>
+                    <div style="font-size: 0.8rem; color: #777;">R$ {{ "%.2f"|format(item.preco) }}</div>
+                </div>
+                <div>
+                    <a href="/ficha_tecnica/{{ item.id }}" style="margin-right: 10px; color: #8e44ad;" title="Ficha Técnica"><i class="fas fa-list-alt"></i></a>
+                    <a href="/excluir_produto/{{ item.id }}" onclick="return confirm('Apagar?')" style="color: #e74c3c;"><i class="fas fa-trash"></i></a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 30px;">
+        <div class="card">
+            <div class="card-title"><i class="fas fa-boxes" style="color: #8e44ad;"></i> Estoque Rápido</div>
+            
+            <form action="/repor_estoque" method="POST" style="display: flex; gap: 10px; margin-bottom: 20px;">
+                <input list="sugestoes" name="nome_ingrediente" placeholder="Ingrediente (ex: Coca)" required style="flex: 2; margin:0;" autocomplete="off">
+                <datalist id="sugestoes">{% for i in estoque %}<option value="{{ i.nome }}">{% endfor %}</datalist>
+                <input type="number" name="qtd" placeholder="Qtd" required style="width: 70px; margin:0;">
+                <button type="submit" class="btn-action bg-green" style="width: 50px; padding:0;"><i class="fas fa-plus"></i></button>
+            </form>
+
+            <div style="max-height: 200px; overflow-y: auto; border-top: 1px solid #eee; padding-top: 10px;">
+                {% if not estoque %}
+                    <p style="color:#999; font-size:0.9rem; text-align:center;">Nenhum ingrediente cadastrado.</p>
+                {% else %}
+                    <ul style="list-style: none; padding: 0; margin: 0;">
+                    {% for i in estoque %}
+                        <li style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #f9f9f9; font-size:0.9rem;">
+                            <span>{{ i.nome }}</span>
+                            <span style="font-weight:bold; color:{{ '#e74c3c' if i.qtd_estoque < 5 else '#2ecc71' }}">{{ i.qtd_estoque }}</span>
+                        </li>
+                    {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><i class="fas fa-star" style="color: #f1c40f;"></i> Feedback</div>
+            {% if not avaliacoes %}<p style="color:#999; text-align:center;">Sem avaliações.</p>{% endif %}
+            {% for av in avaliacoes %}
+            <div style="background: #fdfdfd; padding: 10px; border-radius: 8px; border: 1px solid #eee; margin-bottom: 10px;">
+                <strong>{{ av.cliente_nome }}</strong> <span style="color:#f1c40f;">{{ av.nota }}★</span>
+                <p style="margin:5px 0 0 0; font-size:0.85rem; color:#555;">"{{ av.comentario }}"</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    function addVariacao() {
+        var div = document.createElement('div');
+        div.style.display = 'flex'; div.style.gap = '10px'; div.style.marginTop = '5px';
+        div.innerHTML = `<input type="text" name="var_nome[]" placeholder="Nome" style="flex:2; margin:0; font-size:0.85rem;"><input type="number" step="0.01" name="var_preco[]" placeholder="R$" style="flex:1; margin:0; font-size:0.85rem;">`;
+        document.getElementById('containerVariacoes').appendChild(div);
+    }
+</script>
+
+{% endblock %}

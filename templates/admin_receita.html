@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Ficha Técnica - {{ produto.nome }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body style="padding-top:20px; background:#f4f7fc;">
+
+    <div class="container" style="max-width:600px;">
+        <a href="/admin" class="btn-voltar">&larr; Voltar ao Painel</a>
+        
+        <div class="card-dashboard" style="margin-top:20px;">
+            <div style="display:flex; align-items:center; gap:15px; margin-bottom:20px;">
+                <img src="{{ produto.imagem }}" style="width:80px; height:80px; border-radius:10px; object-fit:cover;">
+                <div>
+                    <h2 style="margin:0;">{{ produto.nome }}</h2>
+                    <span style="color:#777;">Definir Ingredientes (Baixa de Estoque)</span>
+                </div>
+            </div>
+
+            <div style="background:#e8f5e9; padding:15px; border-radius:10px; margin-bottom:20px; border:1px solid #c8e6c9;">
+                <h4 style="margin-top:0; color:#2e7d32;">Adicionar Ingrediente</h4>
+                <form action="/admin/add_ingrediente_receita" method="POST" style="display:flex; gap:10px;">
+                    <input type="hidden" name="produto_id" value="{{ produto.id }}">
+                    <select name="ingrediente_id" style="margin:0; flex-grow:1;">
+                        {% for ing in ingredientes %}
+                            <option value="{{ ing.id }}">{{ ing.nome }} (Estoque: {{ ing.qtd_estoque }})</option>
+                        {% endfor %}
+                    </select>
+                    <input type="number" name="qtd" value="1" style="width:70px; margin:0;" required>
+                    <button type="submit" class="btn-primary" style="margin:0;">Adicionar</button>
+                </form>
+            </div>
+
+            <h3 style="border-bottom:1px solid #eee; padding-bottom:10px;">Composição Atual:</h3>
+            <ul class="mini-list">
+                {% if not receita %}
+                    <p style="color:#aaa; text-align:center;">Nenhum ingrediente vinculado.</p>
+                {% endif %}
+                
+                {% for item in receita %}
+                <li class="lista-admin-item">
+                    <span><strong>{{ item.qtd_necessaria }}x</strong> {{ item.nome }}</span>
+                    <a href="/admin/remove_ingrediente_receita/{{ produto.id }}/{{ item.rowid }}" style="color:red;"><i class="fas fa-trash"></i></a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+</body>
+</html>

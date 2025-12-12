@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Imprimir QR Codes</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .qr-card { border: 2px dashed #333; padding: 20px; text-align: center; page-break-inside: avoid; }
+        h2 { margin: 10px 0; }
+        img { width: 150px; }
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body>
+    <button class="no-print" onclick="window.print()" style="padding:15px; font-size:1.2em; margin-bottom:20px;">🖨️ IMPRIMIR PÁGINA</button>
+    
+    <div class="grid">
+        {% for qr in qr_codes %}
+        <div class="qr-card">
+            <h3>{{ loja }}</h3>
+            <img src="data:image/png;base64,{{ qr.img }}">
+            <h2>MESA {{ qr.mesa }}</h2>
+            <small>Aponte a câmera para pedir</small>
+        </div>
+        {% endfor %}
+    </div>
+</body>
+</html>

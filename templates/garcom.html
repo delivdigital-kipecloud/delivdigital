@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Área do Garçom - {{ loja.nome_loja }}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: sans-serif; background: #1a1a2e; color: white; margin: 0; padding: 20px; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 1px solid #333; padding-bottom: 15px; }
+        .btn-sair { color: #e74c3c; text-decoration: none; font-weight: bold; border: 1px solid #e74c3c; padding: 5px 15px; border-radius: 5px; }
+        
+        h2 { margin: 0; color: #f36f21; }
+        p { color: #bbb; margin-top: 5px; }
+
+        /* GRID DE MESAS */
+        .grid-mesas {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+        }
+
+        .card-mesa {
+            background: #2ecc71; /* Verde (Livre) padrão */
+            padding: 20px 10px;
+            border-radius: 10px;
+            text-align: center;
+            text-decoration: none;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+            position: relative;
+        }
+        
+        .card-mesa:active { transform: scale(0.95); }
+
+        .card-mesa.ocupada {
+            background: #e74c3c; /* Vermelho (Ocupada) */
+            border: 2px solid #c0392b;
+        }
+
+        .mesa-num { font-size: 1.5rem; display: block; margin-bottom: 5px; }
+        .mesa-status { font-size: 0.75rem; text-transform: uppercase; opacity: 0.9; }
+        .mesa-total { background: rgba(0,0,0,0.3); padding: 2px 5px; border-radius: 4px; font-size: 0.8rem; margin-top: 5px; display: inline-block; }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>
+            <h2>{{ loja.nome_loja }}</h2>
+            <p>Olá, {{ session['usuario_nome'] }}</p>
+        </div>
+        <a href="/logout" class="btn-sair">Sair</a>
+    </div>
+
+    <h3 style="border-left: 4px solid #f36f21; padding-left: 10px;">Selecione a Mesa para Atender:</h3>
+
+    <div class="grid-mesas">
+        {% for i in range(1, 31) %}
+            {% set num = i|string %}
+            
+            {% if num in mesas_ocupadas %}
+                <a href="/garcom/abrir_mesa/{{ i }}" class="card-mesa ocupada">
+                    <span class="mesa-num">{{ i }}</span>
+                    <span class="mesa-status">Ocupada</span>
+                    <div class="mesa-total">R$ {{ "%.2f"|format(mesas_ocupadas[num]) }}</div>
+                </a>
+            {% else %}
+                <a href="/garcom/abrir_mesa/{{ i }}" class="card-mesa">
+                    <span class="mesa-num">{{ i }}</span>
+                    <span class="mesa-status">Livre</span>
+                </a>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+</body>
+</html>

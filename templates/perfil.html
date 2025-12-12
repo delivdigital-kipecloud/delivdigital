@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Perfil - Alloy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+
+    <header>
+        <a href="/" style="color: white; text-decoration: none; font-size: 1.1em; display: flex; align-items: center; gap: 10px;">
+            <i class="fas fa-arrow-left"></i> Voltar
+        </a>
+        <h1 style="margin:0; font-size: 1.2em;">Minha Conta</h1>
+    </header>
+
+    <main class="container">
+        
+        <div class="carrinho-box" style="margin-top: 20px; text-align: center; position: relative; overflow: hidden; border: 2px solid var(--primary);">
+            
+            <div style="font-size: 4em; margin-bottom: 5px;">{{ nivel.icone }}</div>
+            
+            <h2 style="margin-bottom: 5px;">{{ cliente.nome }}</h2>
+            <span class="badge" style="background: var(--text-main); font-size: 0.9em;">Cliente {{ nivel.nome }}</span>
+            
+            <div style="margin-top: 25px; text-align: left; background: var(--bg-body); padding: 15px; border-radius: 12px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.85em; color: var(--text-light); margin-bottom: 8px;">
+                    <span>Total Gasto: R$ {{ "%.2f"|format(nivel.gasto) }}</span>
+                    <span>Meta Ouro: R$ 500</span>
+                </div>
+                
+                <div style="background: #ddd; height: 12px; border-radius: 6px; overflow: hidden;">
+                    <div style="background: linear-gradient(90deg, #f1c40f, #e67e22); height: 100%; width: {{ (nivel.gasto / 500) * 100 }}%;"></div>
+                </div>
+                
+                <p style="font-size: 0.85em; color: var(--primary); margin-top: 10px; font-weight: 600;">
+                    Você ganha <strong>{{ (nivel.taxa * 100)|int }}%</strong> de cashback em cada compra!
+                </p>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <span style="color: var(--success); font-weight: 800; font-size: 1.4em;">
+                    Saldo: R$ {{ "%.2f"|format(cliente.saldo_cashback) }}
+                </span>
+            </div>
+        </div>
+
+        <h3 style="margin-top: 30px;">📦 Histórico de Pedidos</h3>
+
+        {% if not historico %}
+            <p style="text-align: center; color: var(--text-light); margin-top: 30px;">Você ainda não fez nenhum pedido.</p>
+        {% else %}
+            {% for pedido in historico %}
+            <div class="produto" style="display: block;">
+                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 10px;">
+                    <strong style="color: var(--text-main);">Pedido #{{ pedido.id }}</strong>
+                    <span style="color: var(--text-light); font-size: 0.9em;">{{ pedido.data_hora }}</span>
+                </div>
+                
+                <p style="color: var(--text-main); line-height: 1.5;">{{ pedido.itens }}</p>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; flex-wrap: wrap;">
+                    <span style="font-weight: 800; font-size: 1.1em; color: var(--primary);">R$ {{ "%.2f"|format(pedido.total) }}</span>
+                    
+                    {% if pedido.status == 'Pendente' %}
+                        <span class="badge bg-pendente">Pendente</span>
+                    {% elif pedido.status == 'Em Preparo' %}
+                        <span class="badge bg-preparo">Em Preparo</span>
+                    {% elif pedido.status == 'Saiu para Entrega' or pedido.status == 'Concluído' %}
+                        <span class="badge bg-pronto">Concluído</span>
+                    {% else %}
+                        <span class="badge bg-cancelado">{{ pedido.status }}</span>
+                    {% endif %}
+                </div>
+
+                <div style="margin-top: 15px; border-top: 1px dashed var(--border); padding-top: 10px;">
+                    {% if pedido.avaliacao %}
+                        <div style="color: #f1c40f;">
+                            {% for i in range(pedido.avaliacao) %}<i class="fas fa-star"></i>{% endfor %}
+                            <span style="color:var(--text-light); font-size:0.8em; margin-left: 5px;">(Avaliado)</span>
+                        </div>
+                    {% elif pedido.status == 'Concluído' or pedido.status == 'Saiu para Entrega' %}
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="font-size:0.85em; color:var(--text-light);">Avaliar:</span>
+                            <div>
+                                <a href="/avaliar/{{ pedido.id }}/1" style="color: #ddd;" onmouseover="this.style.color='gold'"><i class="fas fa-star"></i></a>
+                                <a href="/avaliar/{{ pedido.id }}/2" style="color: #ddd;" onmouseover="this.style.color='gold'"><i class="fas fa-star"></i></a>
+                                <a href="/avaliar/{{ pedido.id }}/3" style="color: #ddd;" onmouseover="this.style.color='gold'"><i class="fas fa-star"></i></a>
+                                <a href="/avaliar/{{ pedido.id }}/4" style="color: #ddd;" onmouseover="this.style.color='gold'"><i class="fas fa-star"></i></a>
+                                <a href="/avaliar/{{ pedido.id }}/5" style="color: #ddd;" onmouseover="this.style.color='gold'"><i class="fas fa-star"></i></a>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+
+            </div>
+            {% endfor %}
+        {% endif %}
+
+    </main>
+
+    <div style="position: fixed; top: 90px; right: 20px; z-index: 9999;">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}{% for category, message in messages %}<div class="alerta alerta-{{ category }}" style="padding: 15px; margin-bottom: 10px; border-radius: 12px; color: white; min-width: 250px; background-color: {% if category == 'sucesso' %}#00b894{% elif category == 'erro' %}#ff7675{% elif category == 'info' %}#0984e3{% else %}#fdcb6e{% endif %};">{{ message }}</div>{% endfor %}{% endif %}
+        {% endwith %}
+    </div>
+
+</body>
+</html>

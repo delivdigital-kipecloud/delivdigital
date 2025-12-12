@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Área do Motorista</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; background-color: #f4f7f6; font-family: 'Inter', sans-serif; }
+        
+        .header { background: #f36f21; color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .header h2 { margin: 0; font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+        .btn-sair { background: rgba(0,0,0,0.2); color: white; text-decoration: none; padding: 5px 15px; border-radius: 5px; font-size: 0.9rem; }
+
+        .container { padding: 20px; max-width: 600px; margin: 0 auto; }
+        
+        .card-entrega { 
+            background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 5px solid #f36f21;
+        }
+
+        h4 { margin: 0 0 10px 0; color: #333; }
+        p { margin: 5px 0; color: #555; font-size: 0.95rem; }
+        
+        .info-box { background: #f9f9f9; padding: 10px; border-radius: 8px; margin: 15px 0; display: flex; justify-content: space-between; }
+        .valor-receber { color: #2ecc71; font-weight: bold; }
+        .valor-cobrar { color: #333; font-weight: bold; }
+
+        .btn-confirmar {
+            display: block; width: 100%; padding: 15px; background: #2ecc71; color: white; 
+            text-align: center; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 1.1rem;
+        }
+        .btn-confirmar:hover { background: #27ae60; }
+        
+        .btn-maps {
+            display: inline-block; margin-top: 5px; background: #3498db; color: white; 
+            padding: 8px 12px; border-radius: 5px; text-decoration: none; font-size: 0.85rem; font-weight: bold;
+        }
+
+        .empty-state { text-align: center; padding: 50px 20px; color: #999; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2><i class="fas fa-motorcycle"></i> Deliv Driver</h2>
+        <a href="/logout" class="btn-sair">Sair</a>
+    </div>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div style="background:#d4edda; color:#155724; padding:10px; border-radius:5px; margin-bottom:15px; text-align:center;">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <h3 style="color:#555;">Entregas Pendentes</h3>
+
+        {% for p in pedidos %}
+        <div class="card-entrega">
+            <h4>Pedido #{{ p.id }}</h4>
+            <p><i class="fas fa-user"></i> {{ p.cliente or "Cliente" }}</p>
+            
+            <p>
+                <i class="fas fa-map-marker-alt" style="color:#e74c3c;"></i> 
+                {% if 'Link GPS:' in p.endereco %}
+                    {% set parts = p.endereco.split('| 📍 Link GPS: ') %}
+                    <strong>{{ parts[0] }}</strong><br>
+                    <a href="{{ parts[1] }}" target="_blank" class="btn-maps">
+                        <i class="fas fa-map-marked-alt"></i> Abrir GPS (Google Maps)
+                    </a>
+                {% else %}
+                    <strong>{{ p.endereco }}</strong>
+                {% endif %}
+            </p>
+            
+            <p style="color:#777; font-size:0.9rem;">📦 {{ p.itens }}</p>
+            
+            <div class="info-box">
+                <div>
+                    <small>Cobrar Cliente:</small><br>
+                    <span class="valor-cobrar">R$ {{ "%.2f"|format(p.total) }}</span>
+                </div>
+                <div style="text-align: right;">
+                    <small>Sua Taxa:</small><br>
+                    <span class="valor-receber">+ R$ {{ "%.2f"|format(p.taxa_entrega) }}</span>
+                </div>
+            </div>
+
+            <a href="/confirmar_entrega/{{ p.id }}" class="btn-confirmar" onclick="return confirm('Confirma a entrega do Pedido #{{ p.id }}?')">
+                ✅ Finalizar Entrega
+            </a>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-check-circle fa-4x" style="margin-bottom: 20px;"></i>
+            <h3>Tudo entregue!</h3>
+            <p>Aguarde novos pedidos saírem da cozinha.</p>
+            <a href="/entregador" style="color:#f36f21;">Atualizar Lista</a>
+        </div>
+        {% endfor %}
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,88 @@
+{% extends "base_admin.html" %}
+
+{% block content %}
+<div class="container" style="max-width: 900px;">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 style="margin:0; color: #333;"><i class="fas fa-users"></i> Minha Equipe</h2>
+        <a href="/admin" style="text-decoration: none; color: #777;">Voltar ao Dashboard</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div style="background: {{ '#2ecc71' if category=='sucesso' else '#e74c3c' }}; color: white; padding: 10px; border-radius: 5px; margin-bottom: 20px;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 30px;">
+        
+        <div class="card" style="height: fit-content;">
+            <div class="card-title">Novo Funcionário</div>
+            <form action="/novo_funcionario" method="POST">
+                <label>Nome:</label>
+                <input type="text" name="nome" placeholder="Ex: Carlos" required>
+                
+                <label>Login de Acesso:</label>
+                <input type="text" name="login" placeholder="Ex: carlos.garcom" required>
+                
+                <label>Senha:</label>
+                <input type="password" name="senha" placeholder="123456" required>
+                
+                <label>Cargo:</label>
+                <select name="cargo" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 15px;">
+                    <option value="garcom">Garçom (Tablet)</option>
+                    <option value="cozinha">Cozinha (KDS)</option>
+                    <option value="entregador">Entregador (App)</option>
+                    <option value="admin">Administrador</option>
+                </select>
+                
+                <button type="submit" class="btn-action bg-green" style="width: 100%;">Cadastrar</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Membros Ativos</div>
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead style="background: #f9f9f9;">
+                    <tr>
+                        <th style="padding: 10px; text-align: left; border-bottom: 2px solid #eee;">Nome</th>
+                        <th style="padding: 10px; text-align: left; border-bottom: 2px solid #eee;">Login</th>
+                        <th style="padding: 10px; text-align: left; border-bottom: 2px solid #eee;">Cargo</th>
+                        <th style="padding: 10px; text-align: right; border-bottom: 2px solid #eee;">Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for f in equipe %}
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ f.nome }}</td>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee; color: #555;">{{ f.login }}</td>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">
+                            <span style="background: #e0f7fa; color: #0097a7; padding: 3px 8px; border-radius: 10px; font-size: 0.85rem; font-weight: bold;">
+                                {{ f.cargo|upper }}
+                            </span>
+                        </td>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">
+                            {% if f.cargo != 'admin' %}
+                                <a href="/excluir_funcionario/{{ f.id }}" onclick="return confirm('Remover acesso de {{ f.nome }}?')" style="color: #e74c3c; text-decoration: none;">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            {% else %}
+                                <small style="color:#ccc;">(Dono)</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 20px; color: #999;">Só você por enquanto.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

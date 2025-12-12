@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ loja.nome_loja }}</title>
+    
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="{{ loja.cor_fundo_topo or '#f36f21' }}">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* VARIÁVEIS DE COR DA LOJA (SaaS) */
+        :root {
+            --cor-topo: {{ loja.cor_fundo_topo or '#f36f21' }};
+            --cor-btn: {{ loja.cor_botao or '#2ecc71' }};
+        }
+
+        body { background: #f4f7f6; font-family: 'Inter', sans-serif; padding-bottom: 100px; margin: 0; scroll-behavior: smooth; }
+        
+        /* CABEÇALHO */
+        .header { 
+            background: var(--cor-topo); 
+            padding: 20px; color: white; 
+            border-radius: 0 0 0 0; 
+            display: flex; align-items: center; gap: 15px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: relative; z-index: 10;
+        }
+        .header a { color: white; text-decoration: none; }
+
+        /* Botão PWA */
+        #btnInstalar {
+            display: none; background: rgba(255,255,255,0.2); 
+            border: 1px solid rgba(255,255,255,0.5); color: white; 
+            padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; 
+            font-weight: bold; cursor: pointer; margin-left: auto;
+        }
+
+        /* CARROSSEL DE BANNERS */
+        .banner-container {
+            width: 100%; overflow-x: auto; display: flex;
+            scroll-snap-type: x mandatory; scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+        .banner-container::-webkit-scrollbar { display: none; }
+        .banner-slide {
+            min-width: 100%; height: 180px; scroll-snap-align: start;
+            object-fit: cover;
+        }
+
+        /* AVISO DE LOJA FECHADA */
+        .loja-fechada-bar {
+            background: #e74c3c; color: white; text-align: center; 
+            padding: 10px; font-weight: bold; font-size: 0.9rem;
+            position: sticky; top: 0; z-index: 999;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        /* BARRA DE CATEGORIAS */
+        .cat-nav {
+            display: flex; gap: 10px; overflow-x: auto; padding: 15px;
+            background: white; position: sticky; top: 0; z-index: 900;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); white-space: nowrap;
+        }
+        .cat-nav.com-aviso { top: 40px; }
+        .cat-nav::-webkit-scrollbar { display: none; }
+        
+        .cat-link {
+            padding: 8px 15px; border-radius: 20px; background: #f4f7f6; color: #555;
+            text-decoration: none; font-weight: bold; font-size: 0.9rem; border: 1px solid #eee;
+        }
+        .cat-link:active, .cat-link:focus { background: var(--cor-topo); color: white; border-color: var(--cor-topo); }
+
+        /* CONTEÚDO */
+        .container { max-width: 600px; margin: 0 auto; padding: 0 15px; }
+        
+        .titulo-categoria { 
+            margin-top: 30px; margin-bottom: 15px; color: #333; 
+            border-left: 4px solid var(--cor-topo); padding-left: 10px; 
+            font-size: 1.1rem; text-transform: uppercase; font-weight: bold;
+        }
+
+        .card-produto { 
+            background: white; padding: 15px; border-radius: 15px; margin-bottom: 15px; 
+            display: flex; gap: 15px; align-items: center; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
+        }
+        .img-prato { width: 80px; height: 80px; background: #eee; border-radius: 10px; object-fit: cover; }
+        .info-prato { flex: 1; }
+        .nome-prato { font-weight: 700; color: #333; margin-bottom: 4px; }
+        .desc-prato { font-size: 0.85rem; color: #777; margin-bottom: 5px; line-height: 1.2; }
+        .preco-prato { color: var(--cor-btn); font-weight: 700; }
+        
+        .btn-add { 
+            background: var(--cor-topo); color: white; border: none; 
+            width: 40px; height: 40px; border-radius: 50%; cursor: pointer; 
+            display: flex; align-items: center; justify-content: center; transition: 0.2s;
+        }
+        .btn-add:active { transform: scale(0.9); }
+        .btn-disabled { background: #ccc !important; cursor: not-allowed; }
+
+        /* MODAIS */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; justify-content: center; align-items: center; backdrop-filter: blur(3px); }
+        .modal-content { background: white; padding: 25px; border-radius: 15px; width: 90%; max-width: 400px; max-height: 90vh; overflow-y: auto; }
+        
+        .btn-confirmar { width: 100%; padding: 12px; background: var(--cor-btn); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1rem; }
+        .btn-cancelar { width: 100%; padding: 10px; margin-top: 10px; border: none; background: transparent; color: #777; cursor: pointer; }
+        
+        .btn-gps { 
+            width: 100%; padding: 12px; margin-bottom: 10px; background: #3498db; 
+            color: white; border: none; border-radius: 8px; cursor: pointer; 
+            font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 8px; 
+        }
+        
+        input, select { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
+        
+        /* CHECKOUT FLUTUANTE */
+        .bar-carrinho { 
+            position: fixed; bottom: 0; left: 0; width: 100%; 
+            background: white; padding: 15px 20px; 
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.1); 
+            display: flex; justify-content: space-between; align-items: center; 
+            box-sizing: border-box; z-index: 1000; 
+        }
+    </style>
+</head>
+<body>
+
+    {% if not loja_aberta %}
+        <div class="loja-fechada-bar">
+            🚫 LOJA FECHADA • Abre às {{ loja.horario_abertura }}
+        </div>
+    {% endif %}
+
+    <div class="header">
+        {% if loja.logo_path %}
+            <img src="{{ loja.logo_path }}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid white;">
+        {% else %}
+            <div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">🏪</div>
+        {% endif %}
+        
+        <div style="flex: 1;">
+            <h2 style="margin:0; font-size: 1.2rem;">{{ loja.nome_loja }}</h2>
+            
+            {% if session['mesa_ativa'] %}
+                <div style="display:flex; align-items:center; gap:10px; margin-top:5px;">
+                    <span style="background: rgba(255,255,255,0.2); padding: 3px 8px; border-radius: 5px; font-weight:bold; font-size:0.9rem;">
+                        Mesa {{ session['mesa_ativa'] }}
+                    </span>
+                    <a href="/garcom" style="background: white; color: var(--cor-topo); padding: 4px 10px; border-radius: 15px; font-size: 0.7rem; font-weight: bold; text-decoration: none;">
+                        <i class="fas fa-th"></i> Trocar
+                    </a>
+                </div>
+            {% else %}
+                <div style="font-size: 0.8rem; margin-top: 3px; opacity: 0.9;">
+                    {% if session['cliente_nome'] %}
+                        {{ session['cliente_nome'] }} (<a href="/logout_cliente" style="font-weight:bold; color:white;">Sair</a>)
+                    {% else %}
+                        <a href="/login_cliente" style="text-decoration: underline; color:white;">Fazer Login / Cadastrar</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            {% if fidelidade and loja.fidelidade_ativo %}
+                <div style="background: rgba(0,0,0,0.2); padding: 5px 10px; border-radius: 5px; font-size: 0.8rem; margin-top: 8px; display: inline-flex; align-items: center; gap: 5px;">
+                    <i class="fas fa-gift" style="color: #ffeb3b;"></i> 
+                    <strong>{{ fidelidade.pedidos_contagem }}/{{ loja.fidelidade_meta }}</strong> pedidos
+                    {% if fidelidade.saldo_cashback > 0 %}
+                        | <span style="color: #ffeb3b; font-weight: bold;">R$ {{ "%.2f"|format(fidelidade.saldo_cashback) }} OFF</span>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        <button id="btnInstalar"><i class="fas fa-download"></i> App</button>
+    </div>
+
+    {% if loja.banner1 or loja.banner2 or loja.banner3 %}
+    <div class="banner-container">
+        {% if loja.banner1 %}<img src="{{ loja.banner1 }}" class="banner-slide">{% endif %}
+        {% if loja.banner2 %}<img src="{{ loja.banner2 }}" class="banner-slide">{% endif %}
+        {% if loja.banner3 %}<img src="{{ loja.banner3 }}" class="banner-slide">{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="cat-nav {{ 'com-aviso' if not loja_aberta else '' }}">
+        {% for grupo in itens|groupby('categoria') %}
+            <a href="#cat-{{ loop.index }}" class="cat-link">{{ grupo.grouper }}</a>
+        {% endfor %}
+    </div>
+
+    <div class="container">
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div style="background: {{ '#2ecc71' if category=='sucesso' else '#e74c3c' }}; color: white; padding: 10px; border-radius: 8px; margin-bottom: 15px; text-align: center; font-weight: bold; margin-top: 20px;">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% if not itens %}
+            <p style="text-align: center; color: #999; margin-top: 30px;">Cardápio vazio ou carregando...</p>
+        {% endif %}
+
+        {% for grupo in itens|groupby('categoria') %}
+            <h3 id="cat-{{ loop.index }}" class="titulo-categoria">{{ grupo.grouper }}</h3>
+            
+            {% for p in grupo.list %}
+            <div class="card-produto">
+                {% if p.imagem %}
+                    <img src="{{ p.imagem }}" class="img-prato">
+                {% else %}
+                    <div class="img-prato" style="display:flex; align-items:center; justify-content:center; color:#ccc;"><i class="fas fa-image fa-2x"></i></div>
+                {% endif %}
+                
+                <div class="info-prato">
+                    <div class="nome-prato">{{ p.nome }}</div>
+                    <div class="desc-prato">{{ p.descricao }}</div>
+                    <div class="preco-prato">R$ {{ "%.2f"|format(p.preco) }}</div>
+                </div>
+                
+                {% if loja_aberta %}
+                    <button onclick='abrirModalObs({{ p.id }}, "{{ p.nome }}", {{ variacoes[p.id]|tojson if p.id in variacoes else "[]" }})' class="btn-add">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                {% else %}
+                    <button class="btn-add btn-disabled" onclick="alert('Loja fechada no momento.')">
+                        <i class="fas fa-lock"></i>
+                    </button>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% endfor %}
+    </div>
+
+    <div id="modalObs" class="modal">
+        <form action="/adicionar_carrinho" method="POST" class="modal-content">
+            <h3 id="tituloModal" style="margin-top:0;">Adicionar Item</h3>
+            <input type="hidden" name="produto_id" id="idProdModal">
+            
+            <div id="areaVariacoes" style="margin-bottom: 15px;"></div>
+            
+            <label style="color: #666; font-size: 0.9rem;">Observação:</label>
+            <input type="text" name="observacao" placeholder="Ex: Sem cebola..." autocomplete="off">
+            
+            <button type="submit" class="btn-confirmar">Adicionar</button>
+            <button type="button" onclick="document.getElementById('modalObs').style.display='none'" class="btn-cancelar">Cancelar</button>
+        </form>
+    </div>
+
+    {% if total_carrinho > 0 %}
+    <div class="bar-carrinho">
+        <div>
+            <div style="font-size: 0.8rem; color: #777;">Total</div>
+            <div style="font-size: 1.3rem; font-weight: bold; color: #333;">R$ {{ "%.2f"|format(total_carrinho) }}</div>
+        </div>
+        <button onclick="document.getElementById('modalCheckout').style.display='flex'" class="btn-confirmar" style="width: auto; padding: 10px 25px; border-radius: 25px;">
+            Ver Carrinho <i class="fas fa-shopping-basket"></i>
+        </button>
+    </div>
+    
+    <div id="modalCheckout" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-top:0;">Finalizar Pedido</h3>
+            
+            <ul style="padding-left: 20px; color: #555; margin-bottom: 20px; max-height: 100px; overflow-y: auto;">
+                {% for item in carrinho %}
+                    <li>{{ item.nome }} - R$ {{ "%.2f"|format(item.preco) }}</li>
+                {% endfor %}
+            </ul>
+
+            <form action="/finalizar_pedido" method="POST">
+                
+                {% if fidelidade and fidelidade.saldo_cashback > 0 %}
+                    <div style="background: #e8f5e9; padding: 10px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #a5d6a7;">
+                        <label style="display: flex; align-items: center; gap: 10px; color: #2e7d32; font-weight: bold; cursor: pointer; font-size: 0.9rem;">
+                            <input type="checkbox" name="usar_saldo" value="1" style="width: auto; margin: 0;">
+                            <div>Usar saldo de Fidelidade<br><small>Disponível: R$ {{ "%.2f"|format(fidelidade.saldo_cashback) }}</small></div>
+                        </label>
+                    </div>
+                {% endif %}
+
+                {% if session['mesa_ativa'] %}
+                    <div style="background: #e3f2fd; color: #1565c0; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-weight: bold; text-align: center;">Mesa {{ session['mesa_ativa'] }}</div>
+                    <input type="hidden" name="origem" value="mesa">
+                    <select name="pagamento"><option>Pagar no Caixa</option><option>Cartão</option><option>Pix</option></select>
+                {% else %}
+                    <input type="hidden" name="origem" value="delivery">
+                    {% if not session['cliente_id'] %}
+                        <input type="text" name="cliente" placeholder="Seu Nome" required>
+                    {% endif %}
+                    
+                    <label style="font-weight: bold; color: #555;">Endereço:</label>
+                    <button type="button" onclick="pegarLocalizacao()" class="btn-gps"><i class="fas fa-location-arrow"></i> Usar Minha Localização (GPS)</button>
+                    <p id="msgGPS" style="font-size:0.8rem; color:#27ae60; display:none; text-align: center; margin-top:-5px;">Localização OK!</p>
+                    <input type="hidden" name="latitude" id="inputLat"><input type="hidden" name="longitude" id="inputLong">
+                    
+                    {% if enderecos %}
+                        <select name="endereco_salvo" id="selectEndereco" onchange="verificarNovoEndereco()">
+                            {% for end in enderecos %}<option value="{{ end.endereco_completo }}">{{ end.endereco_completo }}</option>{% endfor %}
+                            <option value="">+ Digitar Outro Endereço</option>
+                        </select>
+                        <input type="text" name="endereco_novo" id="inputEnderecoNovo" placeholder="Rua, Número, Bairro..." style="display:none;">
+                    {% else %}
+                        <input type="text" name="endereco_novo" id="inputEnderecoNovo" placeholder="Rua, Número, Bairro..." required>
+                    {% endif %}
+                    
+                    <label style="display:block; margin-top:10px;">Pagamento:</label>
+                    <select name="pagamento">
+                        <option>Pix</option>
+                        <option>Cartão na Entrega</option>
+                        <option>Dinheiro</option>
+                    </select>
+                {% endif %}
+                
+                <button type="submit" class="btn-confirmar" style="margin-top: 15px;">Enviar Pedido</button>
+                <button type="button" onclick="document.getElementById('modalCheckout').style.display='none'" class="btn-cancelar">Voltar</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+        function abrirModalObs(id, nome, listaVariacoes) {
+            document.getElementById('idProdModal').value = id;
+            document.getElementById('tituloModal').innerText = nome;
+            var divVars = document.getElementById('areaVariacoes'); divVars.innerHTML = "";
+            
+            if (listaVariacoes.length > 0) {
+                divVars.innerHTML = "<strong>Escolha uma opção:</strong><br>";
+                listaVariacoes.forEach(function(v) {
+                    var extra = v.preco_extra > 0 ? ` (+ R$ ${v.preco_extra.toFixed(2)})` : '';
+                    divVars.innerHTML += `<label style="display:block; padding:8px; border:1px solid #eee; margin-top:5px; border-radius:5px;"><input type="radio" name="variacao_escolhida" value="${v.id}" required> ${v.nome} <span style="color:var(--cor-btn); font-weight:bold;">${extra}</span></label>`;
+                });
+            }
+            document.getElementById('modalObs').style.display = 'flex';
+        }
+
+        function verificarNovoEndereco() {
+            var sel = document.getElementById('selectEndereco'); var inp = document.getElementById('inputEnderecoNovo');
+            if (sel.value === "") { inp.style.display = 'block'; inp.required = true; } else { inp.style.display = 'none'; inp.required = false; }
+        }
+
+        function pegarLocalizacao() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(pos) {
+                    document.getElementById('inputLat').value = pos.coords.latitude;
+                    document.getElementById('inputLong').value = pos.coords.longitude;
+                    var inp = document.getElementById('inputEnderecoNovo');
+                    if(inp) { inp.style.display = 'block'; inp.value = "Minha Localização Atual (GPS)"; }
+                    var sel = document.getElementById('selectEndereco');
+                    if(sel) sel.value = "";
+                    document.getElementById('msgGPS').style.display = 'block';
+                }, function(err) { alert("Erro no GPS. Digite o endereço."); });
+            } else { alert("Navegador sem GPS."); }
+        }
+        
+        // PWA INSTALL LOGIC
+        let deferredPrompt;
+        const btnInstalar = document.getElementById('btnInstalar');
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            btnInstalar.style.display = 'inline-block';
+        });
+        btnInstalar.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') { btnInstalar.style.display = 'none'; }
+                deferredPrompt = null;
+            }
+        });
+
+        window.onclick = function(e) { if (e.target.className === 'modal') e.target.style.display = 'none'; }
+    </script>
+
+</body>
+</html>

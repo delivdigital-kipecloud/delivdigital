@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa de Mesas - Deliv Digital</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ESTILO GERAL */
+        body { margin: 0; padding: 0; background-color: #f4f7f6; font-family: 'Inter', sans-serif; }
+        
+        /* CABEÇALHO */
+        .header-salao {
+            background-color: #1a1a2e;
+            height: 70px; display: flex; align-items: center; justify-content: space-between;
+            padding: 0 30px; color: white; box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .btn-voltar {
+            background: rgba(255,255,255,0.1); color: white; text-decoration: none;
+            padding: 8px 15px; border-radius: 5px; font-size: 0.9rem; transition: 0.2s;
+        }
+        .btn-voltar:hover { background: rgba(255,255,255,0.2); }
+
+        /* GRID DAS MESAS */
+        .container { max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+        
+        .grid-mesas {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 25px;
+        }
+
+        /* CARD DA MESA */
+        .card-mesa {
+            background: white; border-radius: 15px;
+            height: 200px; /* Aumentei um pouco para caber os botões */
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: space-between;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border-bottom: 5px solid #ccc;
+            position: relative;
+        }
+
+        /* ESTADOS DA MESA */
+        .status-livre { border-bottom-color: #2ecc71; }
+        .status-livre .icon-mesa { color: #2ecc71; opacity: 0.8; }
+        
+        .status-ocupada { border-bottom-color: #e74c3c; background: #fff5f5; }
+        .status-ocupada .icon-mesa { color: #e74c3c; }
+
+        .mesa-numero { font-size: 1.5rem; font-weight: 700; color: #333; }
+        .mesa-info { font-size: 0.9rem; color: #777; margin-bottom: 10px; }
+        .mesa-total { font-weight: bold; color: #333; font-size: 1.2rem; margin-bottom: 10px; }
+
+        .icon-mesa { font-size: 2.5rem; margin-bottom: 5px; }
+
+        /* BOTÕES DE AÇÃO NA MESA */
+        .acoes-mesa { width: 100%; display: flex; gap: 10px; }
+        
+        .btn-abrir {
+            flex: 1; padding: 8px; border-radius: 6px; text-decoration: none;
+            text-align: center; font-size: 0.9rem; font-weight: 600;
+            background: #3498db; color: white; transition: 0.2s;
+        }
+        .btn-abrir:hover { background: #2980b9; }
+
+        .btn-liberar {
+            flex: 1; padding: 8px; border-radius: 6px; text-decoration: none;
+            text-align: center; font-size: 0.9rem; font-weight: 600;
+            background: #e74c3c; color: white; transition: 0.2s;
+        }
+        .btn-liberar:hover { background: #c0392b; }
+        
+        .btn-ocupar {
+            width: 100%; padding: 10px; border-radius: 6px; text-decoration: none;
+            text-align: center; font-size: 0.9rem; font-weight: 600;
+            background: #2ecc71; color: white; transition: 0.2s;
+        }
+        .btn-ocupar:hover { background: #27ae60; }
+
+        /* Mensagens Flash */
+        .alert { padding: 15px; margin-bottom: 20px; border-radius: 8px; color: white; font-weight: bold; text-align: center; }
+        .alert-sucesso { background-color: #2ecc71; }
+
+    </style>
+</head>
+<body>
+
+    <header class="header-salao">
+        <div style="display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 1.2rem;">
+            <i class="fas fa-utensils"></i> Gestão de Salão
+        </div>
+        <div>
+            <a href="/admin" class="btn-voltar"><i class="fas fa-arrow-left"></i> Voltar ao Admin</a>
+        </div>
+    </header>
+
+    <div class="container">
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div style="margin-bottom: 30px; display: flex; gap: 20px; justify-content: center;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <div style="width: 15px; height: 15px; background: #2ecc71; border-radius: 50%;"></div> Livre
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <div style="width: 15px; height: 15px; background: #e74c3c; border-radius: 50%;"></div> Ocupada
+            </div>
+        </div>
+
+        <div class="grid-mesas">
+            {% for i in range(1, 13) %}
+                {% set num = i|string %}
+                
+                {% if num in ocupadas %}
+                    <div class="card-mesa status-ocupada">
+                        <i class="fas fa-chair icon-mesa"></i>
+                        <div class="mesa-numero">Mesa {{ i }}</div>
+                        <div class="mesa-total">R$ {{ "%.2f"|format(ocupadas[num]) }}</div>
+                        
+                        <div class="acoes-mesa">
+                            <a href="/mesa/{{ i }}" class="btn-abrir" title="Adicionar Pedidos">
+                                <i class="fas fa-plus"></i> Pedir
+                            </a>
+                            <a href="/liberar_mesa/{{ i }}" class="btn-liberar" title="Fechar Conta" onclick="return confirm('Confirmar pagamento e liberar a Mesa {{ i }}?')">
+                                <i class="fas fa-check"></i> Fechar
+                            </a>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="card-mesa status-livre">
+                        <i class="fas fa-chair icon-mesa"></i>
+                        <div class="mesa-numero">Mesa {{ i }}</div>
+                        <div class="mesa-info">Disponível</div>
+                        
+                        <a href="/mesa/{{ i }}" class="btn-ocupar">
+                            Abrir Mesa
+                        </a>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+    </div>
+
+</body>
+</html>

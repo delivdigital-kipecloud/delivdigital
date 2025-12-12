@@ -1,0 +1,78 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+:root {
+    --sidebar-width: 260px;
+    --primary: #FF6600;
+    --dark-bg: #1e1e2f;
+    --light-bg: #f4f6f9;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background-color: var(--light-bg);
+    margin: 0;
+    display: flex;
+}
+
+/* SIDEBAR LATERAL */
+.sidebar {
+    width: var(--sidebar-width);
+    height: 100vh;
+    background: var(--dark-bg);
+    color: white;
+    position: fixed;
+    left: 0; top: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+.brand {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--primary);
+    margin-bottom: 40px;
+    display: flex; align-items: center; gap: 10px;
+}
+
+.menu a {
+    display: flex; align-items: center; gap: 15px;
+    padding: 15px;
+    color: #aab8c5;
+    text-decoration: none;
+    border-radius: 10px;
+    transition: 0.3s;
+    margin-bottom: 5px;
+}
+
+.menu a:hover, .menu a.active {
+    background: rgba(255, 102, 0, 0.1);
+    color: var(--primary);
+}
+
+.user-info {
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid #333;
+    font-size: 0.9rem;
+}
+
+/* ÁREA DE CONTEÚDO PRINCIPAL */
+.main-content {
+    margin-left: var(--sidebar-width);
+    padding: 40px;
+    width: 100%;
+}
+
+.header-top {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;
+}
+
+/* CARDS DO DASHBOARD */
+.kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;
+}
+.card {
+    background: white; padding: 25px; border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+}
